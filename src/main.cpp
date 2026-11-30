@@ -122,7 +122,7 @@ int main() {
 	
 	Environment env;
 	
-	env.set_all_concentrations(MoleculeConcentrations{0.5,0.0, 0.0, .1, 3.0, 3.0, 0.0, 0.0});
+	env.set_all_concentrations(MoleculeConcentrations{2.0,0.0, 0.0, .1, 3.0, 3.0, 0.0, 0.0});
 	
 	Render_Rect_Manager<heat_map_vert> rect_manager("../src/shaders/heatmap_vert.txt", "../src/shaders/heatmap_frag.txt");
 	
@@ -150,7 +150,7 @@ int main() {
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_posBuf[0]);
 	
 	
-	BufSize = (int)(env.world_dim*env.world_dim*(number_of_molecule_types+1)) * sizeof(float);
+	BufSize = (int)(env.world_dim*env.world_dim*(number_of_molecule_types+1)) * sizeof(double);
 
 	//glBufferData(GL_SHADER_STORAGE_BUFFER, BufSize, nullptr, GL_DYNAMIC_DRAW);
 	
@@ -209,37 +209,7 @@ int main() {
         fprintf(stderr, "Invalid shader program: '%s'\n", ErrorLog);
         return false;
     }
-	//GLint attraction_matrix_location = glGetUniformLocation(m_shaderProg, "attraction_matrix");
 	
-	//GLuint m_velBuf;
-	//GLuint m_vao;
-	
-	
-	
-	
-	//glCreateBuffers(1, &m_velBuf);
-
-    
-
-    
-    //glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, m_velBuf);
-    //glBufferData(GL_SHADER_STORAGE_BUFFER, BufSize, world.particle_vels, GL_DYNAMIC_DRAW);
-	
-	
-	/*
-	glGenVertexArrays(1, &m_vao);
-	glBindVertexArray(m_vao);
-	
-	
-	glBindBuffer(GL_ARRAY_BUFFER, m_posBuf);
-	glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(Position3D), (void*)0);
-	//glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, 0);
-	glEnableVertexAttribArray(0);
-	
-	
-	
-	glBindVertexArray(0);
-	*/
 	
 	
 	
@@ -471,6 +441,9 @@ void run_simulation(Window* window, Environment* env, Render_Rect_Manager<heat_m
 	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_posBuf[read_buff_idx]);
 	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, m_posBuf[1-read_buff_idx]);
 
+
+	//std::cout<<"total: "<<env->get_sum_conc(MoleculeType::OXYGEN)<<"\n";
+
 	glDispatchCompute(env->world_dim*env->world_dim * number_of_molecule_types, 1, 1);// compute on a space of (num_of_particles(x), 1(y), 1(z))
 	glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);// make sure things don't mess up this compute (idk what this does really, I justu know things can go wrong if not)
 	
@@ -538,7 +511,7 @@ void render_simulation(Window* window, Environment* env, Render_Rect_Manager<hea
 					Genetics::StartingDNA new_start(true);
 					Genetics::RunningDNA new_run;
 					
-					cell_manager->add_cell(cursor_sim_pos, MoleculeConcentrations{7.0, 5.0, 0.0, 0.0, 5.0, 5.0}, new_start, new_run, -1);
+					cell_manager->add_cell(cursor_sim_pos, Position2D{0.0, 0.0}, MoleculeConcentrations{7.0, 5.0, 0.0, 0.0, 5.0, 5.0}, new_start, new_run, -1);
 				}
 			}
 			if (MyGui::current_pointer_action == 3){
@@ -608,7 +581,7 @@ void render_simulation(Window* window, Environment* env, Render_Rect_Manager<hea
 
 	MyGui::create_interaction_menu();
 
-	
+	MyGui::create_specie_representation(cell_manager);
 	
 	
 	}

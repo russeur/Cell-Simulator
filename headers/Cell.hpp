@@ -114,7 +114,7 @@ class Cell{
 
 	Cell(Environment*, CellRenderManager*);
 	Cell(Environment*, CellRenderManager*, Position2D, MoleculeConcentrations);
-	Cell(Environment*, CellRenderManager*, Position2D, MoleculeConcentrations, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index);
+	Cell(Environment*, CellRenderManager*, Position2D, Position2D vel, MoleculeConcentrations, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index);
 	virtual ~Cell();
 	
 	

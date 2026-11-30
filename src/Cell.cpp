@@ -7,6 +7,7 @@ void Cell::run_plant_type(){
 	
 	
 	inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= env->sample_pos(pos)[static_cast<int>(MoleculeType::PLANTAESE)];
+	env->add_molecule_to_pos(pos, MoleculeType::SUGAR, .9 * env->sample_pos(pos)[static_cast<int>(MoleculeType::PLANTAESE)]);
 	env->add_molecule_to_pos(pos, MoleculeType::PLANTAESE, -env->sample_pos(pos)[static_cast<int>(MoleculeType::PLANTAESE)]);
 
 	if (pos.y > env->square_size*2 && pos.y <  env->square_size*(env->world_dim-2)) return;
@@ -77,7 +78,7 @@ void Cell::split(){
 	
 	
 	
-	cell_manager->add_cell(pos + Position2D{-2*size, 0}, inside_concentrations, start_dna, running_dna, specie_parent_index);
+	cell_manager->add_cell(pos + Position2D{-2*size, 0}, vel, inside_concentrations, start_dna, running_dna, specie_parent_index);
 	
 	start_dna.reset_life();
 	start_dna.mutate();
@@ -155,21 +156,21 @@ void Cell::split_action(ActionLocation destination){
 void Cell::run_food_to_food(ActionLocation destination){
 	if (inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] <= 0.0) return;
 	const float strength = .001;
-	inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
+	
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
 			inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] += strength;
 			break;
 		case (ActionLocation::OUTSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
 			env->add_molecule_to_pos(pos, MoleculeType::SUGAR, strength);
 			break;
 		case (ActionLocation::ATTACHED):
 			
 			for (int i = 0; i < static_cast<int>(stuck_cells.size()); i++){
-				
+				inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength / stuck_cells.size();
 				stuck_cells[i]->get_other_cell(this)->inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] += strength / stuck_cells.size();
 			}
 			
@@ -185,21 +186,21 @@ void Cell::run_food_to_food(ActionLocation destination){
 void Cell::run_oxy_to_oxy(ActionLocation destination){
 	if (inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] <= 0.0) return;
 	const float strength = .001;
-	inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength;
+	
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength;
 			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] += strength;
 			break;
 		case (ActionLocation::OUTSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength;
 			env->add_molecule_to_pos(pos, MoleculeType::OXYGEN, strength);
 			break;
 		case (ActionLocation::ATTACHED):
 			
 			for (int i = 0; i < static_cast<int>(stuck_cells.size()); i++){
-				
+				inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength / stuck_cells.size();
 				stuck_cells[i]->get_other_cell(this)->inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] += strength / stuck_cells.size();
 			}
 			
@@ -215,21 +216,21 @@ void Cell::run_oxy_to_oxy(ActionLocation destination){
 void Cell::run_outoxy_to_oxy(ActionLocation destination){
 	if (env->sample_pos(pos)[static_cast<int>(MoleculeType::OXYGEN)] <= 0.0) return;
 	const float strength = .01;
-	env->add_molecule_to_pos(pos, MoleculeType::OXYGEN, -strength);
+	
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
+			env->add_molecule_to_pos(pos, MoleculeType::OXYGEN, -strength);
 			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] += strength;
 			break;
 		case (ActionLocation::OUTSIDE):
-			
+			env->add_molecule_to_pos(pos, MoleculeType::OXYGEN, -strength);
 			env->add_molecule_to_pos(pos, MoleculeType::OXYGEN, strength);
 			break;
 		case (ActionLocation::ATTACHED):
 			
 			for (int i = 0; i < static_cast<int>(stuck_cells.size()); i++){
-				
+				env->add_molecule_to_pos(pos, MoleculeType::OXYGEN, -strength / stuck_cells.size());
 				stuck_cells[i]->get_other_cell(this)->inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] += strength / stuck_cells.size();
 			}
 			
@@ -245,21 +246,21 @@ void Cell::run_outoxy_to_oxy(ActionLocation destination){
 void Cell::run_co2_to_co2(ActionLocation destination){
 	if (inside_concentrations[static_cast<int>(MoleculeType::CO2)] <= 0.0) return;
 	const float strength = .001;
-	inside_concentrations[static_cast<int>(MoleculeType::CO2)] -= strength;
+	
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::CO2)] -= strength;
 			inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength;
 			break;
 		case (ActionLocation::OUTSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::CO2)] -= strength;
 			env->add_molecule_to_pos(pos, MoleculeType::CO2, strength);
 			break;
 		case (ActionLocation::ATTACHED):
 			
 			for (int i = 0; i < static_cast<int>(stuck_cells.size()); i++){
-				
+				inside_concentrations[static_cast<int>(MoleculeType::CO2)] -= strength / stuck_cells.size();
 				stuck_cells[i]->get_other_cell(this)->inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength / stuck_cells.size();
 			}
 			
@@ -275,21 +276,21 @@ void Cell::run_co2_to_co2(ActionLocation destination){
 void Cell::run_outco2_to_co2(ActionLocation destination){
 	if (env->sample_pos(pos)[static_cast<int>(MoleculeType::CO2)] <= 0.0) return;
 	const float strength = .001;
-	env->add_molecule_to_pos(pos, MoleculeType::CO2, -strength);
+	
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
+			env->add_molecule_to_pos(pos, MoleculeType::CO2, -strength);
 			inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength;
 			break;
 		case (ActionLocation::OUTSIDE):
-			
+			env->add_molecule_to_pos(pos, MoleculeType::CO2, -strength);
 			env->add_molecule_to_pos(pos, MoleculeType::CO2, strength);
 			break;
 		case (ActionLocation::ATTACHED):
 			
 			for (int i = 0; i < static_cast<int>(stuck_cells.size()); i++){
-				
+				env->add_molecule_to_pos(pos, MoleculeType::CO2, -strength / stuck_cells.size());
 				stuck_cells[i]->get_other_cell(this)->inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength / stuck_cells.size();
 			}
 			
@@ -311,22 +312,24 @@ void Cell::run_atp_to_flagella(ActionLocation destination){
 	
 }
 void Cell::run_make_plantaese(ActionLocation destination){
-	const float strength = .0001;
+	
+	const float strength = .001;
 	if (inside_concentrations[static_cast<int>(MoleculeType::ATP)] < strength) return;
-	inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= strength;
+	
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
-			inside_concentrations[static_cast<int>(MoleculeType::PLANTAESE)] += strength;
+			inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= strength;
+			inside_concentrations[static_cast<int>(MoleculeType::PLANTAESE)] += strength*10;
 			break;
 		case (ActionLocation::OUTSIDE):
 			
-			env->add_molecule_to_pos(pos, MoleculeType::PLANTAESE, strength);
+			inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= strength;
+			env->add_molecule_to_pos(pos, MoleculeType::PLANTAESE, strength*10);
 			break;
 		case (ActionLocation::ATTACHED):
-			
-			inside_concentrations[static_cast<int>(MoleculeType::PLANTAESE)] += strength;
+			inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= strength;
+			inside_concentrations[static_cast<int>(MoleculeType::PLANTAESE)] += strength*10;
 			break;
 		case (ActionLocation::NONE):
 			
@@ -339,22 +342,28 @@ void Cell::run_sugar_to_atp(ActionLocation destination){
 	const float strength = .1;
 	if (inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] < strength*.1*10) return;
 	if (inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] < strength) return;
-	inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
 	
-	inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength*.1;
-	inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength*.1;
 	
 	switch (destination){
 		case (ActionLocation::INSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
+	
+			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength*.1;
+			inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength*.1;
 			inside_concentrations[static_cast<int>(MoleculeType::ATP)] += strength*.9;
 			break;
 		case (ActionLocation::OUTSIDE):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
+	
+			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength*.1;
+			inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength*.1;
 			env->add_molecule_to_pos(pos, MoleculeType::ATP, strength*.9);
 			break;
 		case (ActionLocation::ATTACHED):
-			
+			inside_concentrations[static_cast<int>(MoleculeType::SUGAR)] -= strength;
+	
+			inside_concentrations[static_cast<int>(MoleculeType::OXYGEN)] -= strength*.1;
+			inside_concentrations[static_cast<int>(MoleculeType::CO2)] += strength*.1;
 			inside_concentrations[static_cast<int>(MoleculeType::ATP)] += strength*.9;
 			break;
 		case (ActionLocation::NONE):
@@ -566,7 +575,7 @@ void Cell::simulation_step(int current_cell_idx){
 	run_cell_type();
 	do_all_dna_actions();
 	if (mass > 0){
-		inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= plant_cell_efficiency*mass*mass*.01;
+		inside_concentrations[static_cast<int>(MoleculeType::ATP)] -= plant_cell_efficiency*mass*mass*.03;
 	}
 	
 	percent_covered = 0.0;
@@ -658,7 +667,7 @@ Cell::Cell(Environment* env, CellRenderManager* cell_man, Position2D pos, Molecu
 	
 }
 
-Cell::Cell(Environment* env, CellRenderManager* cell_man, Position2D pos, MoleculeConcentrations conc, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index) : start_dna(parent_start_dna), running_dna(parent_run_dna){
+Cell::Cell(Environment* env, CellRenderManager* cell_man, Position2D pos, Position2D vel, MoleculeConcentrations conc, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index) : start_dna(parent_start_dna), running_dna(parent_run_dna){
 	start_dna.mutate();
 	running_dna.mutate();
 	
@@ -671,6 +680,7 @@ Cell::Cell(Environment* env, CellRenderManager* cell_man, Position2D pos, Molecu
 	this->pos = pos;
 	this->inside_concentrations = conc;
 	this->specie_parent_index = specie_parent_index;
+	this->vel = vel;
 	
 	
 	mass = inside_concentrations[static_cast<int>(MoleculeType::ATP)];

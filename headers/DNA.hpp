@@ -52,6 +52,14 @@ enum class ActionLocation{
 	ATTACHED, // outputs action inside of other cells
 	NONE // the action does not involve doing it at a location
 };
+constexpr const char* action_location_name[num_of_action_locations+1] = {
+	"INSIDE",
+	"OUTSIDE",
+	"ATTACHED",
+	"NONE"
+	
+	
+};
 
 
 

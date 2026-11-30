@@ -185,48 +185,67 @@ void CellRenderManager::find_init_species(){
 }
 void CellRenderManager::check_for_new_species(Cell* new_cell){
 	
-	float least_diff = 10.0; // never can go above 1.0
-	int index_of_least_diff = -1;
-	
-	for (int i = 0; i < static_cast<int>(specie_genes.size()); i++){
-		
-		float current_diff = Genetics::genetic_difference(&(new_cell->running_dna), &(new_cell->start_dna), &(specie_genes[i]->running_dna), &(specie_genes[i]->starting_dna));
-		if (current_diff < least_diff){
-			least_diff = current_diff;
-			index_of_least_diff = i;
-		}
-		
-	}
-	
-	if (least_diff > .5){// new species
-		
+	if (new_cell->specie_parent_index == -1){
 		specie_genes.push_back(std::move(std::make_unique<Genetics::genome>(Genetics::genome{new_cell->start_dna, new_cell->running_dna})));
-		all_specie_info.push_back(Specie_Info{1, nullptr});
+		all_specie_info.push_back(Specie_Info{1, short_frame_count, nullptr});
 		int new_specie_idx = specie_genes.size()-1;
-		if (new_cell->specie_parent_index != -1){
 			
-			Specie_Node* parent_node = all_specie_info[new_cell->specie_parent_index].tree_node;
-			
-			
-			parent_node->children.push_back(Specie_Node{new_specie_idx, parent_node});
-			all_specie_info[new_specie_idx].tree_node = &(*std::next(parent_node->children.begin(), parent_node->children.size()-1));
-
-			
-		}else{
-			
-			head_specie_nodes.push_back(Specie_Node{new_specie_idx, nullptr});
-
-			all_specie_info[new_specie_idx].tree_node = &(*std::next(head_specie_nodes.begin(), head_specie_nodes.size()-1));
-
-		}
+		head_specie_nodes.push_back(Specie_Node{new_specie_idx, nullptr});
+		all_specie_info[new_specie_idx].tree_node = &(*std::next(head_specie_nodes.begin(), head_specie_nodes.size()-1));
+	
 		new_cell->specie_parent_index = new_specie_idx;
 		
 		
 		std::cout<<"new species!\n";
 		
+		return;
+	}
+
+
+	float least_diff = 10.0; // diff never can go above 1.0 so 10.0 is very safe as the worst match
+	const Specie_Node* least_diff_child_node = nullptr;// index of best match
+	
+	
+	Specie_Node* parent_node = all_specie_info[new_cell->specie_parent_index].tree_node;
+
+	//chek the parent's children
+	int current_idx = 0;
+	for (const Specie_Node& child_spec_node: parent_node->children){
+		
+		float current_diff = Genetics::genetic_difference(&(new_cell->running_dna), &(new_cell->start_dna), &(specie_genes[child_spec_node.specie_idx]->running_dna), &(specie_genes[child_spec_node.specie_idx]->starting_dna));
+		if (current_diff < least_diff){
+			least_diff = current_diff;
+			least_diff_child_node = &child_spec_node;
+		}
+		
+	}
+	//check the parent
+	float current_diff = Genetics::genetic_difference(&(new_cell->running_dna), &(new_cell->start_dna), &(specie_genes[parent_node->specie_idx]->running_dna), &(specie_genes[parent_node->specie_idx]->starting_dna));
+	if (current_diff < least_diff){
+		least_diff = current_diff;
+		least_diff_child_node = parent_node;
+	}
+	
+	if (least_diff > .5){// new species
+		
+		specie_genes.push_back(std::move(std::make_unique<Genetics::genome>(Genetics::genome{new_cell->start_dna, new_cell->running_dna})));
+		all_specie_info.push_back(Specie_Info{1, short_frame_count, nullptr});
+		int new_specie_idx = specie_genes.size()-1;
+	
+		Specie_Node* parent_node = all_specie_info[new_cell->specie_parent_index].tree_node;
+		
+		
+		parent_node->children.push_back(Specie_Node{new_specie_idx, parent_node});
+		all_specie_info[new_specie_idx].tree_node = &(*std::next(parent_node->children.begin(), parent_node->children.size()-1));
+		new_cell->specie_parent_index = new_specie_idx;
+		
+		
+		std::cout<<"new species!\n";
+		
+		
 	}else{
-		new_cell->specie_parent_index = index_of_least_diff;
-		all_specie_info[index_of_least_diff].population++;
+		new_cell->specie_parent_index = least_diff_child_node->specie_idx;
+		all_specie_info[least_diff_child_node->specie_idx].population++;
 		
 	}
 	
@@ -241,8 +260,8 @@ void CellRenderManager::add_cell(Position2D pos, MoleculeConcentrations conc){
 	
 	
 }
-void CellRenderManager::add_cell(Position2D pos, MoleculeConcentrations conc, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index){
-	cell_list.push_back(std::make_unique<Cell_Render>(env, this, pos, conc, parent_start_dna, parent_run_dna, specie_parent_index, render_rect_man, window));
+void CellRenderManager::add_cell(Position2D pos, Position2D vel, MoleculeConcentrations conc, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index){
+	cell_list.push_back(std::make_unique<Cell_Render>(env, this, pos, vel, conc, parent_start_dna, parent_run_dna, specie_parent_index, render_rect_man, window));
 	
 	collision_list.push_back(std::vector<std::weak_ptr<Cell>>());
 	
@@ -291,7 +310,11 @@ std::vector<std::weak_ptr<Cell>> CellRenderManager::find_touching_cells(int idx)
 void CellRenderManager::simulation_step(GLuint m_shaderProg, GLuint BufSize, GLuint m_posBuf[2], int read_buff_idx){
 	//std::cout<<"start sim\n";
 	
-	
+	time_till_frame++;
+	if (time_till_frame >= 200){
+		short_frame_count++;
+		time_till_frame = 0;
+	}
 	
 	
 	
@@ -387,7 +410,7 @@ void CellRenderManager::simulation_step(GLuint m_shaderProg, GLuint BufSize, GLu
 
 
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_posBuf[1-read_buff_idx]);
-    glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, number_of_molecule_types*env->world_dim*env->world_dim*sizeof(float), env->concentrations);
+    glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, number_of_molecule_types*env->world_dim*env->world_dim*sizeof(double), env->concentrations);
 	for (int i = 0; i < static_cast<int>(cell_list.size()); i++){
 		
 		cell_list[i]->simulation_step(i);

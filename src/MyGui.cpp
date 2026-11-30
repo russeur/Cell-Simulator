@@ -138,9 +138,9 @@ void MyGui::create_cell_menu(Environment* env){
 					diff_conc[m] = outside_conc[m] - inside_conc[m];
 				}
 				
+				std::string action_name_with_loc = std::string(action_name[static_cast<int>((target_cell->running_dna.get_targets()+a)->action_type)]) +std::string(" (")+ std::string(action_location_name[static_cast<int>((target_cell->running_dna.get_targets()+a)->action_location)]) + std::string(")");
 
-
-				if (ImPlot::BeginPlot(action_name[static_cast<int>((target_cell->running_dna.get_targets()+a)->action_type)])) {
+				if (ImPlot::BeginPlot(action_name_with_loc.c_str())) {
 				   	// 1. Setup the X axis to accept custom text labels
 				   	ImPlot::SetupAxis(ImAxis_X1, "Molecule Types");
 				
@@ -232,6 +232,106 @@ void MyGui::create_interaction_menu(){
 
     ImGui::End();
 
+}
+
+
+void MyGui::create_specie_representation(CellRenderManager* cell_manager){
+	ImGui::Begin("Specie Chart");
+
+	auto* drawList = ImPlot::GetPlotDrawList();
+
+	
+
+	if (ImPlot::BeginPlot("Cell Type")) {
+		
+		Position2D start = Position2D{0, 0};
+		Position2D end = Position2D{0, 0};
+		int i = 0;
+		for (auto& head: cell_manager->head_specie_nodes){
+			ImGui::PushID(i);
+			draw_node(cell_manager, drawList, &(head) , &end, &end, Position2D{0, 0}, false);
+			ImGui::PopID();
+			i++;
+		}
+		ImPlot::EndPlot();
+	}
+
+	ImGui::End();
+}
+
+int MyGui::get_num_children(CellRenderManager* cell_manager, Specie_Node* node){ 
+	
+
+	
+	int i = 0;
+	for (auto& child: node->children){
+		if (diplay_version == 1 && cell_manager->all_specie_info[child.specie_idx].population > 0){
+			
+			i++;
+		}
+		i += get_num_children(cell_manager, &child);
+	}
+
+	return i;
+}
+
+
+bool MyGui::draw_node(CellRenderManager* cell_manager, ImDrawList* drawList, Specie_Node* node, Position2D* start, Position2D* end, Position2D parent_pos, bool has_parent){
+	
+	if (node->children.size() == 0 && diplay_version == 1 && cell_manager->all_specie_info[node->specie_idx].population <= 0){
+		return false;
+	}
+
+	Position2D child_start = *end;
+	Position2D child_end = *end;
+
+	end->x += std::max(get_num_children(cell_manager, node) * 10, 10);
+	Position2D this_position = Position2D{child_start.x + (end->x - child_start.x)*.5, cell_manager->all_specie_info[node->specie_idx].time};
+
+	
+	bool rendered_a_child = false;
+	int i = 0;
+	for (auto& child: node->children){
+		ImGui::PushID(i);
+		rendered_a_child = draw_node(cell_manager, drawList, &child, &child_start, &child_end, this_position, true) || rendered_a_child;
+		i++;
+		ImGui::PopID();
+	}
+	if (!rendered_a_child && diplay_version == 1 && cell_manager->all_specie_info[node->specie_idx].population <= 0){
+		return false;
+	}
+
+	ImU32 color = IM_COL32(70, 130, 255, 255);
+	if (current_row_select == node->specie_idx){
+		color = IM_COL32(255, 130, 255, 255);
+		focused_node = node;
+	}
+
+	drawList->AddCircleFilled(
+       ImPlot::PlotToPixels(this_position.x, this_position.y),
+	   5,
+       color,
+       0
+	);
+	ImVec2 pixel_pos = ImPlot::PlotToPixels(this_position.x, this_position.y);
+	pixel_pos = {pixel_pos.x - 5.0, pixel_pos.y - 5.0};
+    ImGui::SetCursorScreenPos(pixel_pos);
+    if (ImGui::InvisibleButton("Point Action", ImVec2{10.0, 10.0})) {
+        focused_node = node;
+		current_row_select = node->specie_idx;
+    }
+
+	if (has_parent){
+		drawList->AddLine(
+			ImPlot::PlotToPixels(this_position.x, this_position.y),
+			ImPlot::PlotToPixels(parent_pos.x, parent_pos.y),
+			IM_COL32(255, 255, 255, 255),
+			1.0
+		);
+	}
+
+	return true;
+	
 }
 
 

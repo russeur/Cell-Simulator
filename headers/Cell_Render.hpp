@@ -37,7 +37,7 @@ class Cell_Render: public Cell{
 	
 	
 	Cell_Render(Environment*, CellRenderManager*, Position2D, MoleculeConcentrations, Render_Rect_Manager<CellVert>*, Window*);
-	Cell_Render(Environment*, CellRenderManager*, Position2D, MoleculeConcentrations, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index, Render_Rect_Manager<CellVert>*, Window*);
+	Cell_Render(Environment*, CellRenderManager*, Position2D, Position2D vel, MoleculeConcentrations, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index, Render_Rect_Manager<CellVert>*, Window*);
 	~Cell_Render();
 	
 	

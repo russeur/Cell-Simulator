@@ -57,7 +57,16 @@ float Environment::get_max_pos(){
 	
 }
 
-
+float Environment::get_sum_conc(MoleculeType mol_type){
+	double* start = (concentrations+static_cast<int>(mol_type)*world_dim*world_dim);
+	double sum = 0.0;
+	for (int i = 0; i < world_dim*world_dim; i++){
+		
+		sum+= *start;
+		start++;
+	}
+	return sum;
+}
 
 
 void Environment::simulation_step(){
@@ -65,7 +74,7 @@ void Environment::simulation_step(){
 	//TODO
 	for (int c = 0; c < number_of_molecule_types; c++){
 		
-		float* current_conc = &concentrations[c*world_dim*world_dim];
+		double* current_conc = &concentrations[c*world_dim*world_dim];
 
 		for (int t = 0; t < world_dim*world_dim; t++){
 			

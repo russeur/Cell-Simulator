@@ -12,7 +12,7 @@ class Environment{
 	static constexpr int world_dim = 200; //if world_dim = 3, then we will only have 9 squares and the world would be limited by 3*square_size
 	
 	
-	float concentrations[(number_of_molecule_types+1)*world_dim*world_dim]; // size of vector will always be world_dim^2
+	double concentrations[(number_of_molecule_types+1)*world_dim*world_dim]; // size of vector will always be world_dim^2
 	
 	
 	
@@ -28,6 +28,8 @@ class Environment{
 	void add_molecules_to_pos(Position2D, MoleculeConcentrations); // will be slower than add molecule to pos if you are only adding one molecule
 	
 	float get_max_pos(); // max position across any dimension
+
+	float get_sum_conc(MoleculeType);
 	
 	
 	//should only be called by World

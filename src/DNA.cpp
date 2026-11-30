@@ -265,7 +265,7 @@ void Genetics::RunningDNA::mutate(){
 	const float mutate_add_action_chance = .05;
 	if (static_cast<float>(rand()%100)/100 < mutate_add_action_chance){
 		
-		if (static_cast<float>(rand()%100)/100.0 < .5) {all_action_targets.push_back(get_rand_action_target()); std::cout<<"range: "<<all_action_targets[all_action_targets.size()-1].target_range<<"\n";}
+		if (static_cast<float>(rand()%100)/100.0 < .5) {all_action_targets.push_back(get_rand_action_target());}
 		else if (static_cast<int>(all_action_targets.size()) != 0) all_action_targets.erase(all_action_targets.begin()+(rand()%static_cast<int>(all_action_targets.size())));
 	}
 	
@@ -354,7 +354,7 @@ Genetics::RunningDNA::RunningDNA(const RunningDNA& parent_dna){
 
 Genetics::RunningDNA::RunningDNA(){
 	
-	all_action_targets.resize(4);
+	all_action_targets.resize(3);
 	
 	ActionTypeTarget new_target = 	{
 									ConcentrationTarget{ConcComparisonType::INSIDE, MoleculeType::ATP, 10.0}, 
@@ -385,6 +385,26 @@ Genetics::RunningDNA::RunningDNA(){
 	
 	all_action_targets[2] = new_target3;
 
+
+	/*ActionTypeTarget new_target4 = 	{
+									ConcentrationTarget{ConcComparisonType::INSIDE, MoleculeType::SUGAR, 10.0}, 
+									200.0, 
+									ActionType::MAKE_PLANTAESE,
+									ActionLocation::OUTSIDE
+									};
+	
+	
+	all_action_targets[3] = new_target4;
+
+	ActionTypeTarget new_target5 = 	{
+									ConcentrationTarget{ConcComparisonType::INSIDE, MoleculeType::SUGAR, 10.0}, 
+									200.0, 
+									ActionType::OUTOXY_TO_OXY,
+									ActionLocation::INSIDE
+									};
+	
+	
+	all_action_targets[4] = new_target5;*/
 	
 	
 	
@@ -442,7 +462,7 @@ float Genetics::genetic_difference(RunningDNA* running1, StartingDNA* start1, Ru
 	
 	
 	
-	return running_diff*.7 + starting_diff*.7;
+	return running_diff*.5 + starting_diff*.5;
 }
 
 

@@ -26,7 +26,13 @@ namespace MyGui
     inline MoleculeConcentrations inject_concentrations;
     void create_interaction_menu();
 
-     
+    
+    inline Specie_Node* focused_node;
+    inline int diplay_version = 1; //0 all, 1 alive, 2 is alive + populus
+    void create_specie_representation(CellRenderManager* cell_manager);
+    int get_num_children(CellRenderManager* cell_manager, Specie_Node* node);
+    bool draw_node(CellRenderManager* cell_manager, ImDrawList* drawList, Specie_Node* node, Position2D* start, Position2D* end, Position2D parent_pos, bool has_parent);
+
 } // namespace MyGui
 
 
