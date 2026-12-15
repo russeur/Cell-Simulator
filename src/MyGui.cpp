@@ -46,6 +46,7 @@ void MyGui::create_specie_menu(CellRenderManager* cell_manager){
 
 
 void MyGui::create_cell_menu(Environment* env){
+	
     ImGui::Begin("Cell Info", NULL, 0);
     //std::cout<<MyGui::focused_cell.lock().get()<<": x\n";
     if (auto target_cell = focused_cell.lock()){
@@ -60,18 +61,13 @@ void MyGui::create_cell_menu(Environment* env){
 
 
 		
-		int data[num_of_cell_types*number_of_molecule_types];
+		
 		double positions[number_of_molecule_types];
 		for (int i = 0; i < number_of_molecule_types; i++){
 			positions[i] = i;
 		}
 
-		for (int c = 0; c < num_of_cell_types; c++){
-			for (int m = 0; m < number_of_molecule_types; m++){
-				data[c*num_of_cell_types + m] = ((target_cell->start_dna.get_targets() + c)->all_concentration_targets + m)->concentration;
-			}
-		}
-
+		
 
 		static bool isEnvironmentOpen = true;
 		if (ImGui::CollapsingHeader("Environment", &isEnvironmentOpen)) 
@@ -94,53 +90,55 @@ void MyGui::create_cell_menu(Environment* env){
 
 		}
 
-		static bool isStartingOpen = true;
-		if (ImGui::CollapsingHeader("Starting DNA", &isStartingOpen)) 
-		{
-			// Render the child window only when expanded (or always, depending on your layout/
-			for (int c = 0; c < num_of_cell_types; c++){
-				ImGui::PushID(c);
-				if (ImPlot::BeginPlot("Cell Type")) {
-				   // 1. Setup the X axis to accept custom text labels
-				   ImPlot::SetupAxis(ImAxis_X1, "Molecule Types");
-					   // 2. Map the text labels to their respective numeric X coordinates
-			   // Parameters: (Axis, Positions array, Labels array, Number of items, keep_default_ticks)
-				   ImPlot::SetupAxisTicks(ImAxis_X1, positions, number_of_molecule_types, mol_name);
-
-				   ImPlot::SetupAxis(ImAxis_Y1, "Concentration Targets");
-
-				   // 3. Draw the bars centered on those same position coordinates
-				   // Parameters: (Label, X positions, Y values, Count, Width of bars)
-				   ImPlot::PlotBars("Targets", data+(c*num_of_cell_types), number_of_molecule_types); 
-
-				   ImPlot::EndPlot();
-				}
-				ImGui::PopID();
-			}
 
 
 
 
 
-		}
+		
 
 		static bool isRunningOpen = true;
 		if (ImGui::CollapsingHeader("Running DNA", &isRunningOpen)) 
 		{
+			std::string dna_string = "";
+			for (int i = 0; i < target_cell->all_dna.get_dna_length(); i++){
+				dna_string += std::to_string(static_cast<int>(target_cell->all_dna.get_codon_val(i))) + ", ";
+			}
+			
+			ImGui::InputText("FileName: ", &file_name_buff[0], sizeof(file_name_buff));
+			//std::cout<<&file_name_buff[0]<<"\n";
+			if (ImGui::Button("Save DNA")){
+				Genetics::save_dna(target_cell->all_dna.dna_strand.data(), target_cell->all_dna.dna_strand.size(), std::string(&file_name_buff[0]));
+			}
+			ImGui::TextWrapped(dna_string.c_str());
+			ImGui::Text("Chlor: %i", static_cast<int>(target_cell->num_chlorophyll));
+			ImGui::Text("Mit: %i", static_cast<int>(target_cell->num_mitochondria));
+			MoleculeConcentrations outside_conc = env->sample_pos(target_cell->pos + Position2D{target_cell->size, target_cell->size});
+			MoleculeConcentrations inside_conc = target_cell->inside_concentrations;
+			MoleculeConcentrations diff_conc;
+			for (int m = 0; m < number_of_molecule_types; m++){
+				diff_conc[m] = outside_conc[m] - inside_conc[m];
+			}
 			// Render the child window only when expanded (or always, depending on your layout/
-			for (int a = 0; a < target_cell->running_dna.get_number_of_targets(); a++){
+			for (int a = 0; a < target_cell->all_dna.get_num_start_codons(); a++){
 				ImGui::PushID(a);
 
-				MoleculeConcentrations outside_conc = env->sample_pos(target_cell->pos + Position2D{target_cell->size, target_cell->size});
-				MoleculeConcentrations inside_conc = target_cell->inside_concentrations;
-				MoleculeConcentrations diff_conc;
-				for (int m = 0; m < number_of_molecule_types; m++){
-					diff_conc[m] = outside_conc[m] - inside_conc[m];
-				}
 				
-				std::string action_name_with_loc = std::string(action_name[static_cast<int>((target_cell->running_dna.get_targets()+a)->action_type)]) +std::string(" (")+ std::string(action_location_name[static_cast<int>((target_cell->running_dna.get_targets()+a)->action_location)]) + std::string(")");
+				
+				Genetics::Codon* start_codon = target_cell->all_dna.get_start_codon(a);
+				ActionInfo* action_info = &target_cell->all_dna.all_action_info[a];
+				
+				std::string action_name_with_params = std::string(action_name[static_cast<int>(action_info->action_type)]);
+				action_name_with_params+= std::string(" (");
+				for (int pi = 0; pi < static_cast<int>(action_info->params.size()); pi++){
+					action_name_with_params += std::to_string(static_cast<int>(action_info->params[pi]));
+					if (pi != static_cast<int>(action_info->params.size()-1)){
+						action_name_with_params+=", ";
+					}
+				}
+				action_name_with_params += std::string(")");
 
-				if (ImPlot::BeginPlot(action_name_with_loc.c_str())) {
+				if (ImPlot::BeginPlot(action_name_with_params.c_str())) {
 				   	// 1. Setup the X axis to accept custom text labels
 				   	ImPlot::SetupAxis(ImAxis_X1, "Molecule Types");
 				
@@ -151,27 +149,29 @@ void MyGui::create_cell_menu(Environment* env){
 				   	// 3. Draw the bars centered on those same position coordinates
 				   	// Parameters: (Label, X positions, Y values, Count, Width of bars)
 				   	auto* drawList = ImPlot::GetPlotDrawList();
+					for (int comp_i = 0; comp_i < static_cast<int>(target_cell->all_dna.all_comparison_info[a].size()); comp_i++){
 
-				   	ImVec2 p1 = ImPlot::PlotToPixels(0, ((target_cell->running_dna.get_targets()+a)->concentration_target.concentration)+((target_cell->running_dna.get_targets()+a)->target_range));
-					ImVec2 p2 = ImPlot::PlotToPixels(1, ((target_cell->running_dna.get_targets()+a)->concentration_target.concentration)-((target_cell->running_dna.get_targets()+a)->target_range));
-					drawList->AddRectFilled(
-    	       		   p1,
-    	       		   p2,
-    	       		   IM_COL32(70, 130, 255, 255),
-    	       		   5.0f
-					);
+					
+				   		ImVec2 p1 = ImPlot::PlotToPixels(comp_i+.1f, (target_cell->all_dna.all_comparison_info[a][comp_i].mid_val)+(target_cell->all_dna.all_comparison_info[a][comp_i].range));
+						ImVec2 p2 = ImPlot::PlotToPixels(comp_i+1, (target_cell->all_dna.all_comparison_info[a][comp_i].mid_val)-(target_cell->all_dna.all_comparison_info[a][comp_i].range));
+						drawList->AddRectFilled(
+    	       			   p1,
+    	       			   p2,
+    	       			   IM_COL32(70, 130, 255, 255),
+    	       			   5.0f
+						);
 
-					ImVec2 lp1 = ImPlot::PlotToPixels(0, target_cell->running_dna.get_action_target_actual(a, diff_conc, inside_conc, outside_conc));
-					ImVec2 lp2 = ImPlot::PlotToPixels(1, target_cell->running_dna.get_action_target_actual(a, diff_conc, inside_conc, outside_conc));
+						ImVec2 lp1 = ImPlot::PlotToPixels(comp_i+.1f, target_cell->all_dna.get_action_target_actual(target_cell->all_dna.all_comparison_info[a][comp_i].comp_type, target_cell->all_dna.all_comparison_info[a][comp_i].target_mol, diff_conc, inside_conc, outside_conc));
+						ImVec2 lp2 = ImPlot::PlotToPixels(comp_i+1, target_cell->all_dna.get_action_target_actual(target_cell->all_dna.all_comparison_info[a][comp_i].comp_type, target_cell->all_dna.all_comparison_info[a][comp_i].target_mol, diff_conc, inside_conc, outside_conc));
 
 
-					drawList->AddLine(lp1, lp2, IM_COL32(255, 255, 0, 255), 2.0f);
-					drawList->AddText(
-            		    ImVec2(p1.x + 6, p1.y + 5),
-            		    IM_COL32(255, 255, 255, 255),
-            		    mol_name[static_cast<int>((target_cell->running_dna.get_targets()+a)->concentration_target.molecule_type)]
-            		);
-
+						drawList->AddLine(lp1, lp2, IM_COL32(255, 255, 0, 255), 2.0f);
+						drawList->AddText(
+            			    ImVec2(p1.x + 6, p1.y + 5),
+            			    IM_COL32(255, 255, 255, 255),
+            			    mol_name[static_cast<int>(target_cell->all_dna.all_comparison_info[a][comp_i].target_mol)]
+            			);
+					}
 					
 				   	ImPlot::EndPlot();
 				}
@@ -189,6 +189,8 @@ void MyGui::create_cell_menu(Environment* env){
 		focused_cell.reset();
 	}
     ImGui::End();
+	
+
 }
 
 
@@ -222,7 +224,20 @@ void MyGui::create_interaction_menu(){
         
         break;
     case 4:
-        
+		if (ImGui::Button("Update File List")){
+			load_dna_names.clear();
+			load_dna_names_cstr.clear();
+			for (const auto & entry : std::filesystem::directory_iterator("../save/dna")){
+				
+				
+        		load_dna_names.push_back(entry.path().stem().string());
+				load_dna_names_cstr.push_back(load_dna_names[load_dna_names.size()-1].c_str());
+				current_load_dna_idx = 0;
+			}
+		}
+		
+		//std::cout<<"\n";
+        ImGui::Combo("Load Saved DNA: ", &current_load_dna_idx, load_dna_names_cstr.data(), load_dna_names_cstr.size());
         break;
     default:
         break;

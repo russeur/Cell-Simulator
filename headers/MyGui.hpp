@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <iostream>
 #include "CellManager.hpp"
+#include <filesystem>
 
 
 
@@ -24,7 +25,12 @@ namespace MyGui
 
     inline int current_pointer_action = 0;
     inline MoleculeConcentrations inject_concentrations;
+    inline int current_load_dna_idx = 0;
+    inline std::vector<std::string> load_dna_names;
+    inline std::vector<const char*> load_dna_names_cstr;
+    inline char file_name_buff[100]{};
     void create_interaction_menu();
+    
 
     
     inline Specie_Node* focused_node;

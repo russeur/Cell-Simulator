@@ -180,7 +180,7 @@ Cell_Render::Cell_Render(Environment* env, CellRenderManager* cell_man, Position
 	
 	
 }
-Cell_Render::Cell_Render(Environment* env, CellRenderManager* cell_man, Position2D pos, Position2D vel, MoleculeConcentrations conc, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index, Render_Rect_Manager<CellVert>* render_rect_man, Window* window) : Cell(env, cell_man, pos, vel, conc, parent_start_dna, parent_run_dna, specie_parent_index){
+Cell_Render::Cell_Render(Environment* env, CellRenderManager* cell_man, Position2D pos, Position2D vel, MoleculeConcentrations conc, const Genetics::StringDNA& parent_dna, int specie_parent_index, Render_Rect_Manager<CellVert>* render_rect_man, Window* window) : Cell(env, cell_man, pos, vel, conc, parent_dna, specie_parent_index){
 	this->render_rect_man = render_rect_man;
 	this->window = window;
 	//std::cout<<"s: "<<size<<"\n";

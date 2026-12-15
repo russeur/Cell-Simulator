@@ -19,8 +19,8 @@ class Environment{
 	int get_tile_from_pos(Position2D);
 	Position2D get_pos_from_tile(int tile_pos);
 	
-	
-	
+	MoleculeConcentrations sample_tile(int tile_pos); //gets molecule conc at tile
+	Position2D get_gradient_decent(Position2D, MoleculeType); //at pos, finds direction where the target concentration type decreases. outputs UNIT VECTOR 
 	MoleculeConcentrations sample_pos(Position2D); //finds molecule concentrations at that location
 	
 	void add_molecule_to_pos(Position2D, MoleculeType, float amount); // fastest if you are only adding one molecule

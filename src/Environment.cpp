@@ -16,16 +16,44 @@ Position2D Environment::get_pos_from_tile(int tile_pos){
 
 }
 
-MoleculeConcentrations Environment::sample_pos(Position2D pos){
-	
+MoleculeConcentrations Environment::sample_tile(int tile_pos){
 	MoleculeConcentrations record;
-	int tile_idx = get_tile_from_pos(pos);
-	
 	for (int c = 0; c < number_of_molecule_types; c++){
-		record[c] = concentrations[c*world_dim*world_dim+tile_idx];
+		record[c] = concentrations[c*world_dim*world_dim+tile_pos];
 	}
 	
 	return record;
+}
+Position2D Environment::get_gradient_decent(Position2D pos, MoleculeType m_type){
+	Position2D diff;
+	int tile_pos = get_tile_from_pos(pos);
+
+	if (pos.x > square_size){
+		//normal check, check using current tile and tile left
+		diff.x = sample_tile(tile_pos)[static_cast<int>(m_type)] - sample_tile(tile_pos-1)[static_cast<int>(m_type)];
+	}else{
+		//check right instead
+		diff.x = sample_tile(tile_pos)[static_cast<int>(m_type)] - sample_tile(tile_pos+1)[static_cast<int>(m_type)];
+	}
+
+	if (pos.y > square_size){
+		//normal check, check using current tile and tile up
+		diff.y = sample_tile(tile_pos)[static_cast<int>(m_type)] - sample_tile(tile_pos-world_dim)[static_cast<int>(m_type)];
+	}else{
+		//check down instead
+		diff.y = sample_tile(tile_pos)[static_cast<int>(m_type)] - sample_tile(tile_pos+world_dim)[static_cast<int>(m_type)];
+	}
+
+	float length = std::sqrt(diff.x*diff.x+diff.y*diff.y);
+	if (length == 0.0) return {0, 0};
+	Position2D normilized_diff = {diff.x/length, diff.y/length};
+	return normilized_diff;
+
+}
+
+MoleculeConcentrations Environment::sample_pos(Position2D pos){
+	
+	return sample_tile(get_tile_from_pos(pos));
 	
 }
 
@@ -69,53 +97,6 @@ float Environment::get_sum_conc(MoleculeType mol_type){
 }
 
 
-void Environment::simulation_step(){
-	
-	//TODO
-	for (int c = 0; c < number_of_molecule_types; c++){
-		
-		double* current_conc = &concentrations[c*world_dim*world_dim];
-
-		for (int t = 0; t < world_dim*world_dim; t++){
-			
-			if (c == static_cast<int>(MoleculeType::ATP)){
-				current_conc[t] = 0.0;
-				continue;
-
-			}
-
-			//bool spread_mask[4] = {0, 0, 0, 0}; // 0 for do not spread to this adj tile, 1 for do spread
-			int adj_tile_idx[4] = {t+1, t-1, t+world_dim, t-world_dim};
-	
-			for (int adj = 0; adj < 4; adj++){
-				
-				if (adj_tile_idx[adj]>=0 && 
-				adj_tile_idx[adj]<(world_dim*world_dim) && 
-				!(t%world_dim == 0 && adj_tile_idx[adj]%world_dim == world_dim-1) && 
-				!(t%world_dim == world_dim-1 && adj_tile_idx[adj]%world_dim == 0) && 
-				(current_conc[adj_tile_idx[adj]] < current_conc[t])
-				){
-					
-					
-					float spread_amount = (current_conc[t] - current_conc[adj_tile_idx[adj]]) * .1;
-					//std::cout<<"s: "<<spread_amount<<"\n";
-					current_conc[adj_tile_idx[adj]] += spread_amount;
-					current_conc[t] -= spread_amount;
-					
-				}
-				
-			}
-			
-			
-			
-			
-			
-			
-		}
-	}
-	//std::cout<<"c: "<<acount<<"\n";
-	
-}
 void Environment::set_all_concentrations(MoleculeConcentrations new_conc){
 	
 	for (int c = 0; c < number_of_molecule_types; c++){
@@ -141,3 +122,111 @@ Environment::Environment(){
 }
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//Rusty stinks like a big poo poo

@@ -122,7 +122,7 @@ int main() {
 	
 	Environment env;
 	
-	env.set_all_concentrations(MoleculeConcentrations{2.0,0.0, 0.0, .1, 3.0, 3.0, 0.0, 0.0});
+	env.set_all_concentrations(MoleculeConcentrations{.75,0.0, 1.0, .1, 3.0, 3.0, 0.0, 0.0, 0.0});
 	
 	Render_Rect_Manager<heat_map_vert> rect_manager("../src/shaders/heatmap_vert.txt", "../src/shaders/heatmap_frag.txt");
 	
@@ -508,10 +508,12 @@ void render_simulation(Window* window, Environment* env, Render_Rect_Manager<hea
 			if (!left_pressed){
 				
 				if (MyGui::current_pointer_action == 4){
-					Genetics::StartingDNA new_start(true);
-					Genetics::RunningDNA new_run;
+					Genetics::StringDNA new_dna;
 					
-					cell_manager->add_cell(cursor_sim_pos, Position2D{0.0, 0.0}, MoleculeConcentrations{7.0, 5.0, 0.0, 0.0, 5.0, 5.0}, new_start, new_run, -1);
+					Cell* new_cell = cell_manager->add_cell(cursor_sim_pos, Position2D{0.0, 0.0}, MoleculeConcentrations{7.0, 5.0, 0.05, 0.0, 5.0, 5.0}, new_dna, -1);
+					
+					Genetics::load_dna(MyGui::load_dna_names[MyGui::current_load_dna_idx], &new_cell->all_dna.dna_strand);
+					new_cell->all_dna.find_start_codons();
 				}
 			}
 			if (MyGui::current_pointer_action == 3){

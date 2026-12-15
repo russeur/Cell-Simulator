@@ -3,7 +3,7 @@ layout(local_size_x = 1) in;
 
 const uint world_dim = 200;
 const uint conc_size = (world_dim*world_dim);
-const uint num_conc = 8;
+const uint num_conc = 9;
 
 const uint start_wall_idx = conc_size*num_conc;
 

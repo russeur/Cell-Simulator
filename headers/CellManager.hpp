@@ -31,7 +31,7 @@ class CellRenderManager{
 	Window* window;
 	
 	
-	std::vector<std::unique_ptr<Genetics::genome>> specie_genes; // do not remove items from this list unless the manager is destoying
+	std::vector<std::unique_ptr<Genetics::StringDNA>> specie_genes; // do not remove items from this list unless the manager is destoying
 	std::vector<Specie_Info> all_specie_info; // in same order as specie_genes
 	int short_frame_count = 0; // frames/200
 	int time_till_frame = 0;
@@ -60,8 +60,8 @@ class CellRenderManager{
 	
 	
 	//void add_cell(std::unique_ptr<Cell_Render>); // Cell Manager will now take care and own this pointer/cell from now on
-	void add_cell(Position2D, MoleculeConcentrations);
-	void add_cell(Position2D, Position2D vel, MoleculeConcentrations, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index);
+	Cell* add_cell(Position2D, MoleculeConcentrations);
+	Cell* add_cell(Position2D, Position2D vel, MoleculeConcentrations, const Genetics::StringDNA& parent_dna, int specie_parent_index);
 	void delete_cell(Cell*);
 	void add_adhesion_connection(std::weak_ptr<AdhesionConnection>);
 	

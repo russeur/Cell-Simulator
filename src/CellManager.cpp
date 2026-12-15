@@ -176,17 +176,17 @@ bool CellRenderManager::fix_env_collision(Cell* cell_ptr, int tile_pos){
 
 void CellRenderManager::find_init_species(){
 	
-	for (int i = 0; i < static_cast<int>(cell_list.size()); i++){
+	/*for (int i = 0; i < static_cast<int>(cell_list.size()); i++){
 		
 		specie_genes.push_back(std::make_unique<Genetics::genome>(Genetics::genome{cell_list[i]->start_dna, cell_list[i]->running_dna}));
 		cell_list[i]->specie_parent_index = i;
 		
-	}
+	}*/
 }
 void CellRenderManager::check_for_new_species(Cell* new_cell){
 	
 	if (new_cell->specie_parent_index == -1){
-		specie_genes.push_back(std::move(std::make_unique<Genetics::genome>(Genetics::genome{new_cell->start_dna, new_cell->running_dna})));
+		specie_genes.push_back(std::move(std::make_unique<Genetics::StringDNA>(Genetics::StringDNA(new_cell->all_dna))));
 		all_specie_info.push_back(Specie_Info{1, short_frame_count, nullptr});
 		int new_specie_idx = specie_genes.size()-1;
 			
@@ -212,7 +212,7 @@ void CellRenderManager::check_for_new_species(Cell* new_cell){
 	int current_idx = 0;
 	for (const Specie_Node& child_spec_node: parent_node->children){
 		
-		float current_diff = Genetics::genetic_difference(&(new_cell->running_dna), &(new_cell->start_dna), &(specie_genes[child_spec_node.specie_idx]->running_dna), &(specie_genes[child_spec_node.specie_idx]->starting_dna));
+		float current_diff = 1-Genetics::genetic_difference(&(new_cell->all_dna), (specie_genes[child_spec_node.specie_idx]).get());
 		if (current_diff < least_diff){
 			least_diff = current_diff;
 			least_diff_child_node = &child_spec_node;
@@ -220,15 +220,15 @@ void CellRenderManager::check_for_new_species(Cell* new_cell){
 		
 	}
 	//check the parent
-	float current_diff = Genetics::genetic_difference(&(new_cell->running_dna), &(new_cell->start_dna), &(specie_genes[parent_node->specie_idx]->running_dna), &(specie_genes[parent_node->specie_idx]->starting_dna));
+	float current_diff = 1-Genetics::genetic_difference(&(new_cell->all_dna), (specie_genes[parent_node->specie_idx]).get());
 	if (current_diff < least_diff){
 		least_diff = current_diff;
 		least_diff_child_node = parent_node;
 	}
 	
-	if (least_diff > .5){// new species
+	if (least_diff > .2){// new species
 		
-		specie_genes.push_back(std::move(std::make_unique<Genetics::genome>(Genetics::genome{new_cell->start_dna, new_cell->running_dna})));
+		specie_genes.push_back(std::move(std::make_unique<Genetics::StringDNA>(Genetics::StringDNA(new_cell->all_dna))));
 		all_specie_info.push_back(Specie_Info{1, short_frame_count, nullptr});
 		int new_specie_idx = specie_genes.size()-1;
 	
@@ -252,19 +252,20 @@ void CellRenderManager::check_for_new_species(Cell* new_cell){
 }
 
 
-void CellRenderManager::add_cell(Position2D pos, MoleculeConcentrations conc){
+Cell* CellRenderManager::add_cell(Position2D pos, MoleculeConcentrations conc){
 	
 	cell_list.push_back(std::make_unique<Cell_Render>(env, this, pos, conc, render_rect_man, window));
 	
 	collision_list.push_back(std::vector<std::weak_ptr<Cell>>());
+	return cell_list[cell_list.size()-1].get();
 	
 	
 }
-void CellRenderManager::add_cell(Position2D pos, Position2D vel, MoleculeConcentrations conc, const Genetics::StartingDNA& parent_start_dna, const Genetics::RunningDNA& parent_run_dna, int specie_parent_index){
-	cell_list.push_back(std::make_unique<Cell_Render>(env, this, pos, vel, conc, parent_start_dna, parent_run_dna, specie_parent_index, render_rect_man, window));
+Cell* CellRenderManager::add_cell(Position2D pos, Position2D vel, MoleculeConcentrations conc, const Genetics::StringDNA& parent_dna, int specie_parent_index){
+	cell_list.push_back(std::make_unique<Cell_Render>(env, this, pos, vel, conc, parent_dna, specie_parent_index, render_rect_man, window));
 	
 	collision_list.push_back(std::vector<std::weak_ptr<Cell>>());
-	
+	return cell_list[cell_list.size()-1].get();
 }
 
 void CellRenderManager::delete_cell(Cell* cell_ptr){
@@ -362,8 +363,9 @@ void CellRenderManager::simulation_step(GLuint m_shaderProg, GLuint BufSize, GLu
 	for (int i = 0; i<static_cast<int>(cell_list.size()); i++){
 		int x_idx = std::floor(cell_list[i]->pos.x / (float)square_size);
 		int y_idx = std::floor(cell_list[i]->pos.y / (float)square_size);
-
-		spatial_map[x_idx + (y_idx * num_squares_x)].push_back(i);
+		if (x_idx + (y_idx * num_squares_x) >= 0 && x_idx + (y_idx * num_squares_x) < num_squares_x*num_squares_x){
+			spatial_map[x_idx + (y_idx * num_squares_x)].push_back(i);
+		}
 	}
 
 
